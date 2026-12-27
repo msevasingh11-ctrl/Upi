@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEVSOUL — Zero-Fee UPI Payment Gateway</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F2F6FB;
+      color: #0F172A;
+    }
+    h1, h2, h3, .font-heading {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+    .hero-gradient {
+      background: linear-gradient(135deg, #0F172A 0%, #134E4A 58%, #0D9488 100%);
+    }
+    #qrCanvas {
+      display: block;
+      margin: 0 auto;
+      border-radius: 10px;
+      max-width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+    }
+    .tab-active {
+      background-color: #FFFFFF;
+      color: #0F172A;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+    .tab-inactive {
+      color: rgba(255, 255, 255, 0.82);
+    }
+    .tab-inactive:hover {
+      color: #FFFFFF;
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation & Mode Switcher -->
+  <header class="hero-gradient text-white shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center font-heading font-extrabold text-amber-300 text-lg">
+          ₹
+        </div>
+        <div>
+          <h1 class="font-heading font-bold text-base sm:text-lg leading-tight">SEVSOUL UPI Gateway</h1>
+          <p class="text-xs text-teal-100/90">0% Gateway Fee • GitHub Pages Ready</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center bg-slate-900/40 p-1 rounded-xl border border-white/15" aria-label="View Switcher">
+        <button id="tabCheckout" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition tab-active">
+          Customer Checkout
+        </button>
+        <button id="tabMerchant" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition tab-inactive">
+          Merchant Setup
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== VIEW 1: CUSTOMER CHECKOUT ==================== -->
+    <section id="viewCheckout" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left Column: Payment Summary + QR + UPI App Buttons -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <!-- Order Header -->
+          <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-teal-700 bg-teal-50 border border-teal-200/70 px-2.5 py-0.5 rounded-full">
+                <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
+                Direct UPI Payment
+              </span>
+              <h2 id="displayMerchantName" class="font-heading font-bold text-lg sm:text-xl text-slate-900 mt-1.5">
+                SEVSOUL
+              </h2>
+              <p id="displayOrderNote" class="text-xs sm:text-sm text-slate-500">Order #ORD-1024</p>
+            </div>
+            <div class="text-right">
+              <p class="text-xs font-medium text-slate-500">Amount Payable</p>
+              <p id="displayAmount" class="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900">₹499.00</p>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- Quick Pay Buttons -->
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
+                1. Pay Instantly with UPI App
+              </p>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <a id="btnPhonePe" href="#" class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-semibold text-sm transition shadow-sm">
+                  <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold">Pe</span>
+                  PhonePe
+                </a>
+                <a id="btnGPay" href="#" class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition shadow-sm">
+                  <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold">G</span>
+                  Google Pay
+                </a>
+                <a id="btnPaytm" href="#" class="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm transition shadow-sm">
+                  <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold">P</span>
+                  Paytm
+                </a>
+              </div>
+              <a id="btnAnyUpi" href="#" class="mt-2.5 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">
+                Open Any Installed UPI App
+              </a>
+            </div>
+
+            <!-- Dynamic QR Code -->
+            <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center">
+              <p class="text-xs font-semibold text-slate-600 mb-3">Or Scan QR Code with Any UPI App</p>
+              <div class="inline-block bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+                <canvas id="qrCanvas" width="196" height="196" aria-label="Dynamic UPI Payment QR Code"></canvas>
+              </div>
+              <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+                <div class="inline-flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs">
+                  <span class="text-slate-500">UPI ID:</span>
+                  <code id="displayUpiId" class="font-semibold text-slate-900">Q26675332@ybl</code>
+                </div>
+                <button id="btnCopyUpi" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                  Copy UPI ID
+                </button>
+                <button id="btnDownloadQr" type="button" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition">
+                  Save QR
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Step 2 UTR Verification -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-amber-600 mb-1">
+              2. Confirm Your Payment
+            </p>
+            <h3 class="font-heading font-bold text-lg text-slate-900">Submit 12-Digit UTR Number</h3>
+            <p class="text-xs text-slate-500 mt-1">
+              After paying in your UPI app, copy the 12-digit UTR / UPI Reference ID and submit it below for verification.
+            </p>
+          </div>
+
+          <form id="utrForm" class="space-y-3.5" novalidate>
+            <div>
+              <label for="customerName" class="block text-xs font-semibold text-slate-700 mb-1">Your Name</label>
+              <input id="customerName" type="text" placeholder="e.g. Rahul Sharma" required
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+            </div>
+
+            <div>
+              <label for="utrNumber" class="block text-xs font-semibold text-slate-700 mb-1">12-Digit UTR / Ref Number</label>
+              <input id="utrNumber" type="text" inputmode="numeric" maxlength="12" placeholder="e.g. 436128901234" required
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+              <p id="utrError" class="hidden text-xs text-rose-600 mt-1">Please enter a valid 12-digit numeric UTR number.</p>
+            </div>
+
+            <button type="submit" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition shadow-sm">
+              Submit Payment Proof
+            </button>
+          </form>
+
+          <!-- Post-Submission Confirmation Card -->
+          <div id="utrSuccessBox" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 p-4 space-y-3">
+            <div class="flex items-start gap-2.5">
+              <div class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">✓</div>
+              <div>
+                <p class="font-semibold text-sm text-emerald-900">Payment Proof Recorded!</p>
+                <p id="utrSuccessText" class="text-xs text-emerald-800 mt-0.5"></p>
+              </div>
+            </div>
+            <a id="btnWhatsAppProof" href="#" target="_blank" rel="noopener noreferrer"
+              class="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm transition">
+              Send Proof on WhatsApp to Merchant
+            </a>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 leading-relaxed">
+            <strong class="text-slate-700">Security note:</strong> Payments go directly to the merchant’s bank account via official UPI apps. No card details or UPI PIN are ever entered on this page.
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: MERCHANT SETUP & LINK GENERATOR ==================== -->
+    <section id="viewMerchant" class="hidden space-y-6">
+
+      <!-- Link Generator Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-heading font-bold text-lg sm:text-xl text-slate-900">Create a Free UPI Payment Link</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Enter your Merchant UPI ID and order details to generate a shareable checkout link.</p>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+            Use Merchant VPA (GPay/PhonePe/Paytm Business)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="cfgMerchantName" class="block text-xs font-semibold text-slate-700 mb-1">Business / Store Name</label>
+            <input id="cfgMerchantName" type="text" value="SEVSOUL"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="cfgUpiId" class="block text-xs font-semibold text-slate-700 mb-1">Merchant UPI ID (VPA)</label>
+            <input id="cfgUpiId" type="text" value="Q26675332@ybl" placeholder="Q26675332@ybl"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="cfgAmount" class="block text-xs font-semibold text-slate-700 mb-1">Amount (INR ₹)</label>
+            <input id="cfgAmount" type="number" min="1" step="0.01" value="499"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="cfgOrderNote" class="block text-xs font-semibold text-slate-700 mb-1">Order ID / Note</label>
+            <input id="cfgOrderNote" type="text" value="Order #ORD-1024"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="cfgWhatsApp" class="block text-xs font-semibold text-slate-700 mb-1">Merchant WhatsApp (with 91)</label>
+            <input id="cfgWhatsApp" type="text" inputmode="numeric" value="919440999432" placeholder="919440999432"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label for="cfgBaseUrl" class="block text-xs font-semibold text-slate-700 mb-1">Your GitHub Pages URL</label>
+            <input id="cfgBaseUrl" type="url" value="https://sevsoul.github.io/upi-pay/"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <!-- Generated Link Output -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-600">Shareable Payment Link</span>
+            <span class="text-[11px] text-teal-700 font-medium">Auto-updates as you type</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="generatedLinkOutput" type="text" readonly
+              class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono text-slate-700 focus:outline-none" />
+            <div class="flex gap-2 shrink-0">
+              <button id="btnCopyLink" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                Copy Link
+              </button>
+              <button id="btnPreviewCheckout" type="button" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition">
+                Test Checkout
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Orders & UTR Verification Dashboard -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-heading font-bold text-lg text-slate-900">UTR Verification Log</h3>
+            <p class="text-xs text-slate-500">Review customer-submitted UTR numbers against your UPI Business app.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filterStatus" aria-label="Filter orders by status" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium bg-white">
+              <option value="all">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Verified">Verified</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+            <button id="btnExportCsv" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Summary Metrics -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+            <p class="text-[11px] font-medium text-slate-500">Total Submitted</p>
+            <p id="statTotal" class="font-heading font-bold text-lg text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200/70 p-3">
+            <p class="text-[11px] font-medium text-amber-800">Pending Review</p>
+            <p id="statPending" class="font-heading font-bold text-lg text-amber-900 mt-0.5">0</p>
+          </div>
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200/70 p-3">
+            <p class="text-[11px] font-medium text-emerald-800">Verified Revenue</p>
+            <p id="statVerifiedAmt" class="font-heading font-bold text-lg text-emerald-900 mt-0.5">₹0</p>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="py-2.5 px-3 font-semibold">Order / Customer</th>
+                <th class="py-2.5 px-3 font-semibold">Amount</th>
+                <th class="py-2.5 px-3 font-semibold">UTR Number</th>
+                <th class="py-2.5 px-3 font-semibold">Status</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Free GitHub Pages Hosting Steps -->
+      <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-heading font-bold text-base sm:text-lg text-amber-300">Host This Free on GitHub Pages (3 Steps)</h3>
+          <button id="btnToggleGuide" type="button" class="text-xs font-semibold px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 transition">
+            Hide Steps
+          </button>
+        </div>
+        <ol id="githubGuideList" class="list-decimal list-inside space-y-2 text-xs sm:text-sm text-slate-200 leading-relaxed">
+          <li>Create a new public repository on <strong>GitHub</strong> (for example, <code class="bg-white/10 px-1.5 py-0.5 rounded">upi-pay</code>).</li>
+          <li>Upload this file renamed as <code class="bg-white/10 px-1.5 py-0.5 rounded">index.html</code> into the root of your repository.</li>
+          <li>Go to <strong>Settings → Pages</strong>, select <strong>Deploy from a branch → main → / (root)</strong>, and click <strong>Save</strong>. Your live HTTPS checkout link will be ready in ~1 minute.</li>
+        </ol>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg transition">
+    Copied!
+  </div>
+
+  <script>
+    /* ========================================================================
+       Self-contained ISO/IEC 18004 QR Code Encoder (Byte Mode, ECC Level L)
+       Supports Versions 1 to 10 (up to 271 UTF-8 bytes) with zero CDN deps.
+       ======================================================================== */
+    var MiniQR = (function () {
+      var EXP = new Array(512);
+      var LOG = new Array(256);
+      (function initGF() {
+        var x = 1;
+        for (var i = 0; i < 255; i++) {
+          EXP[i] = x;
+          LOG[x] = i;
+          x <<= 1;
+          if (x & 256) x ^= 285;
+        }
+        for (var j = 255; j < 512; j++) EXP[j] = EXP[j - 255];
+      })();
+
+      function gfMul(a, b) {
+        return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+      }
+
+      function rsGenPoly(deg) {
+        var poly = [1];
+        for (var i = 0; i < deg; i++) {
+          var next = new Array(poly.length + 1).fill(0);
+          for (var j = 0; j < poly.length; j++) {
+            next[j] ^= poly[j];
+            next[j + 1] ^= gfMul(poly[j], EXP[i]);
+          }
+          poly = next;
+        }
+        return poly;
+      }
+
+      function rsRemainder(data, ecLen) {
+        var gen = rsGenPoly(ecLen);
+        var res = data.slice();
+        for (var i = 0; i < ecLen; i++) res.push(0);
+        for (var k = 0; k < data.length; k++) {
+          var factor = res[k];
+          if (factor !== 0) {
+            for (var m = 0; m < gen.length; m++) {
+              res[k + m] ^= gfMul(gen[m], factor);
+            }
+          }
+        }
+        return res.slice(data.length);
+      }
+
+      // Version table for ECC Level L: [totalDataBytes, ecBytesPerBlock, numBlocksGroup1, dataBytesGroup1, numBlocksGroup2, dataBytesGroup2, alignCoords]
+      var VER_L = {
+        1:  [19,  7,  1, 19, 0, 0,  []],
+        2:  [34,  10, 1, 34, 0, 0,  [6, 18]],
+        3:  [55,  15, 1, 55, 0, 0,  [6, 22]],
+        4:  [80,  20, 1, 80, 0, 0,  [6, 26]],
+        5:  [108, 26, 1, 108, 0, 0, [6, 30]],
+        6:  [136, 18, 2, 68, 0, 0,  [6, 34]],
+        7:  [156, 20, 2, 78, 0, 0,  [6, 22, 38]],
+        8:  [194, 24, 2, 97, 0, 0,  [6, 24, 42]],
+        9:  [232, 30, 2, 116, 0, 0, [6, 26, 46]],
+        10: [274, 18, 2, 68, 2, 69, [6, 28, 50]]
+      };
+
+      function utf8Bytes(str) {
+        if (typeof TextEncoder !== 'undefined') {
+          return Array.from(new TextEncoder().encode(str));
+        }
+        var out = [];
+        for (var i = 0; i < str.length; i++) {
+          var c = str.charCodeAt(i);
+          if (c < 128) out.push(c);
+          else if (c < 2048) out.push((c >> 6) | 192, (c & 63) | 128);
+          else out.push((c >> 12) | 224, ((c >> 6) & 63) | 128, (c & 63) | 128);
+        }
+        return out;
+      }
+
+      function encode(text) {
+        var bytes = utf8Bytes(text);
+        var ver = 1;
+        for (ver = 1; ver <= 10; ver++) {
+          var charCountBits = ver <= 9 ? 8 : 16;
+          var capBits = VER_L[ver][0] * 8;
+          if (4 + charCountBits + bytes.length * 8 <= capBits) break;
+        }
+        if (ver > 10) ver = 10;
+
+        var spec = VER_L[ver];
+        var totalData = spec[0];
+        var ecPerBlock = spec[1];
+        var bits = [];
+        function pushBits(val, len) {
+          for (var i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+        }
+
+        // Mode indicator: Byte (0100)
+        pushBits(4, 4);
+        pushBits(bytes.length, ver <= 9 ? 8 : 16);
+        for (var b = 0; b < bytes.length; b++) pushBits(bytes[b], 8);
+
+        var maxBits = totalData * 8;
+        var term = Math.min(4, maxBits - bits.length);
+        for (var t = 0; t < term; t++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        var dataBytes = [];
+        for (var i = 0; i < bits.length; i += 8) {
+          var v = 0;
+          for (var j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+          dataBytes.push(v);
+        }
+        var pad = [0xEC, 0x11];
+        var pi = 0;
+        while (dataBytes.length < totalData) {
+          dataBytes.push(pad[pi % 2]);
+          pi++;
+        }
+
+        // Split into blocks & compute ECC
+        var dataBlocks = [];
+        var ecBlocks = [];
+        var offset = 0;
+        function addBlocks(count, len) {
+          for (var c = 0; c < count; c++) {
+            var blk = dataBytes.slice(offset, offset + len);
+            offset += len;
+            dataBlocks.push(blk);
+            ecBlocks.push(rsRemainder(blk, ecPerBlock));
+          }
+        }
+        addBlocks(spec[2], spec[3]);
+        addBlocks(spec[4], spec[5]);
+
+        var codewords = [];
+        var maxBlockLen = Math.max(spec[3], spec[5]);
+        for (var d = 0; d < maxBlockLen; d++) {
+          for (var nb = 0; nb < dataBlocks.length; nb++) {
+            if (d < dataBlocks[nb].length) codewords.push(dataBlocks[nb][d]);
+          }
+        }
+        for (var e = 0; e < ecPerBlock; e++) {
+          for (var ne = 0; ne < ecBlocks.length; ne++) {
+            codewords.push(ecBlocks[ne][e]);
+          }
+        }
+
+        var size = ver * 4 + 17;
+        var grid = [];
+        var isFunc = [];
+        for (var r = 0; r < size; r++) {
+          grid.push(new Array(size).fill(0));
+          isFunc.push(new Array(size).fill(false));
+        }
+
+        function setFunc(row, col, val) {
+          if (row >= 0 && row < size && col >= 0 && col < size) {
+            grid[row][col] = val ? 1 : 0;
+            isFunc[row][col] = true;
+          }
+        }
+
+        function drawFinder(r0, c0) {
+          for (var dr = -1; dr <= 7; dr++) {
+            for (var dc = -1; dc <= 7; dc++) {
+              var rr = r0 + dr, cc = c0 + dc;
+              if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+              var inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              var dark = inOuter && (
+                dr === 0 || dr === 6 || dc === 0 || dc === 6 ||
+                (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)
+              );
+              setFunc(rr, cc, dark);
+            }
+          }
+        }
+
+        drawFinder(0, 0);
+        drawFinder(0, size - 7);
+        drawFinder(size - 7, 0);
+
+        // Timing patterns
+        for (var tp = 8; tp < size - 8; tp++) {
+          setFunc(6, tp, tp % 2 === 0);
+          setFunc(tp, 6, tp % 2 === 0);
+        }
+
+        // Alignment patterns
+        var aligns = spec[6];
+        for (var ai = 0; ai < aligns.length; ai++) {
+          for (var aj = 0; aj < aligns.length; aj++) {
+            var ar = aligns[ai], ac = aligns[aj];
+            if ((ar === 6 && ac === 6) || (ar === 6 && ac === size - 7) || (ar === size - 7 && ac === 6)) continue;
+            for (var dr2 = -2; dr2 <= 2; dr2++) {
+              for (var dc2 = -2; dc2 <= 2; dc2++) {
+                var dark2 = Math.max(Math.abs(dr2), Math.abs(dc2)) !== 1;
+                setFunc(ar + dr2, ac + dc2, dark2);
+              }
+            }
+          }
+        }
+
+        // Dark module & reserve format info areas
+        setFunc(size - 8, 8, 1);
+        for (var fi = 0; fi < 9; fi++) {
+          if (fi !== 6) {
+            setFunc(8, fi, 0);
+            setFunc(fi, 8, 0);
+          }
+        }
+        for (var fj = 0; fj < 8; fj++) {
+          setFunc(8, size - 1 - fj, 0);
+          setFunc(size - 1 - fj, 8, 0);
+        }
+
+        // Version info (versions 7..10)
+        if (ver >= 7) {
+          var vRem = ver;
+          for (var vi = 0; vi < 12; vi++) {
+            vRem = (vRem << 1) ^ ((vRem >> 11) * 0x1F25);
+          }
+          var vBits = (ver << 12) | vRem;
+          for (var vk = 0; vk < 18; vk++) {
+            var bitV = (vBits >> vk) & 1;
+            var vr = Math.floor(vk / 3);
+            var vc = size - 11 + (vk % 3);
+            setFunc(vr, vc, bitV);
+            setFunc(vc, vr, bitV);
+          }
+        }
+
+        // Place data bits (Mask 0: (r + c) % 2 === 0)
+        var cwBits = [];
+        for (var ci = 0; ci < codewords.length; ci++) {
+          for (var cb = 7; cb >= 0; cb--) cwBits.push((codewords[ci] >> cb) & 1);
+        }
+        var bitIdx = 0;
+        var upward = true;
+        for (var col = size - 1; col >= 1; col -= 2) {
+          if (col === 6) col--;
+          for (var step = 0; step < size; step++) {
+            var row = upward ? (size - 1 - step) : step;
+            for (var dx = 0; dx < 2; dx++) {
+              var c = col - dx;
+              if (!isFunc[row][c]) {
+                var bit = bitIdx < cwBits.length ? cwBits[bitIdx++] : 0;
+                if ((row + c) % 2 === 0) bit ^= 1; // Mask 0
+                grid[row][c] = bit;
+              }
+            }
+          }
+          upward = !upward;
+        }
+
+        // Write Format Info for ECC Level L (01) + Mask 0 (000) -> 01000 -> BCH 0x77C4
+        var fmt = 0x77C4;
+        var fCoords1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+        var fCoords2 = [[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];
+        for (var fk = 0; fk < 15; fk++) {
+          var fb = (fmt >> (14 - fk)) & 1;
+          grid[fCoords1[fk][0]][fCoords1[fk][1]] = fb;
+          grid[fCoords2[fk][0]][fCoords2[fk][1]] = fb;
+        }
+
+        return grid;
+      }
+
+      function drawToCanvas(canvas, text, pxSize) {
+        var grid = encode(text);
+        var n = grid.length;
+        var quiet = 4;
+        var total = n + quiet * 2;
+        var scale = Math.max(3, Math.floor(pxSize / total));
+        var dim = total * scale;
+        canvas.width = dim;
+        canvas.height = dim;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, dim, dim);
+        ctx.fillStyle = '#0F172A';
+        for (var r = 0; r < n; r++) {
+          for (var c = 0; c < n; c++) {
+            if (grid[r][c]) {
+              ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+            }
+          }
+        }
+      }
+
+      return { drawToCanvas: drawToCanvas };
+    })();
+
+    (function () {
+      const STORAGE_KEY = 'zero_fee_upi_orders_v1';
+      const CONFIG_KEY = 'zero_fee_upi_config_v1';
+
+      let config = {
+        merchantName: 'SEVSOUL',
+        upiId: 'Q26675332@ybl',
+        amount: '499',
+        orderNote: 'Order #ORD-1024',
+        whatsapp: '919440999432',
+        baseUrl: 'https://sevsoul.github.io/upi-pay/'
+      };
+
+      let orders = [];
+      let currentFilter = 'all';
+      let toastTimer = null;
+
+      function loadStorage() {
+        try {
+          const savedCfg = localStorage.getItem(CONFIG_KEY);
+          if (savedCfg) config = Object.assign({}, config, JSON.parse(savedCfg));
+          const savedOrders = localStorage.getItem(STORAGE_KEY);
+          if (savedOrders) orders = JSON.parse(savedOrders);
+        } catch (e) {}
+      }
+
+      function saveConfig() {
+        try { localStorage.setItem(CONFIG_KEY, JSON.stringify(config)); } catch (e) {}
+      }
+
+      function saveOrders() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(orders)); } catch (e) {}
+      }
+
+      function applyUrlParams() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get('pa')) config.upiId = params.get('pa').trim();
+          if (params.get('pn')) config.merchantName = params.get('pn').trim();
+          if (params.get('am')) config.amount = params.get('am').trim();
+          if (params.get('tn')) config.orderNote = params.get('tn').trim();
+          if (params.get('wa')) config.whatsapp = params.get('wa').replace(/\D/g, '');
+          if (window.location.href.startsWith('https://') && window.location.hostname.includes('github.io')) {
+            config.baseUrl = window.location.origin + window.location.pathname;
+          }
+        } catch (e) {}
+      }
+
+      // DOM elements
+      const tabCheckout = document.getElementById('tabCheckout');
+      const tabMerchant = document.getElementById('tabMerchant');
+      const viewCheckout = document.getElementById('viewCheckout');
+      const viewMerchant = document.getElementById('viewMerchant');
+
+      const displayMerchantName = document.getElementById('displayMerchantName');
+      const displayOrderNote = document.getElementById('displayOrderNote');
+      const displayAmount = document.getElementById('displayAmount');
+      const displayUpiId = document.getElementById('displayUpiId');
+      const qrCanvas = document.getElementById('qrCanvas');
+
+      const btnPhonePe = document.getElementById('btnPhonePe');
+      const btnGPay = document.getElementById('btnGPay');
+      const btnPaytm = document.getElementById('btnPaytm');
+      const btnAnyUpi = document.getElementById('btnAnyUpi');
+      const btnCopyUpi = document.getElementById('btnCopyUpi');
+      const btnDownloadQr = document.getElementById('btnDownloadQr');
+
+      const utrForm = document.getElementById('utrForm');
+      const customerNameInput = document.getElementById('customerName');
+      const utrNumberInput = document.getElementById('utrNumber');
+      const utrError = document.getElementById('utrError');
+      const utrSuccessBox = document.getElementById('utrSuccessBox');
+      const utrSuccessText = document.getElementById('utrSuccessText');
+      const btnWhatsAppProof = document.getElementById('btnWhatsAppProof');
+
+      const cfgMerchantName = document.getElementById('cfgMerchantName');
+      const cfgUpiId = document.getElementById('cfgUpiId');
+      const cfgAmount = document.getElementById('cfgAmount');
+      const cfgOrderNote = document.getElementById('cfgOrderNote');
+      const cfgWhatsApp = document.getElementById('cfgWhatsApp');
+      const cfgBaseUrl = document.getElementById('cfgBaseUrl');
+      const generatedLinkOutput = document.getElementById('generatedLinkOutput');
+      const btnCopyLink = document.getElementById('btnCopyLink');
+      const btnPreviewCheckout = document.getElementById('btnPreviewCheckout');
+
+      const filterStatus = document.getElementById('filterStatus');
+      const btnExportCsv = document.getElementById('btnExportCsv');
+      const ordersTableBody = document.getElementById('ordersTableBody');
+      const statTotal = document.getElementById('statTotal');
+      const statPending = document.getElementById('statPending');
+      const statVerifiedAmt = document.getElementById('statVerifiedAmt');
+
+      const btnToggleGuide = document.getElementById('btnToggleGuide');
+      const githubGuideList = document.getElementById('githubGuideList');
+      const toastEl = document.getElementById('toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.add('hidden');
+        }, 2400);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast(successMsg);
+          }).catch(function () {
+            fallbackCopy(text, successMsg);
+          });
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (e) {
+          showToast('Could not copy automatically. Please copy manually.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function buildUpiQuery() {
+        const amtNum = parseFloat(config.amount);
+        const formattedAmt = (!isNaN(amtNum) && amtNum > 0) ? amtNum.toFixed(2) : '1.00';
+        const params = new URLSearchParams({
+          pa: config.upiId || 'Q26675332@ybl',
+          pn: config.merchantName || 'Merchant',
+          am: formattedAmt,
+          cu: 'INR',
+          tn: config.orderNote || 'Order Payment'
+        });
+        return params.toString();
+      }
+
+      function renderCheckout() {
+        const amtNum = parseFloat(config.amount);
+        const safeAmt = (!isNaN(amtNum) && amtNum > 0) ? amtNum : 0;
+
+        displayMerchantName.textContent = config.merchantName || 'Merchant';
+        displayOrderNote.textContent = config.orderNote || 'Order Payment';
+        displayAmount.textContent = '₹' + safeAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        displayUpiId.textContent = config.upiId || 'Q26675332@ybl';
+
+        const upiQuery = buildUpiQuery();
+        const standardUpiUrl = 'upi://pay?' + upiQuery;
+
+        btnAnyUpi.href = standardUpiUrl;
+        btnPhonePe.href = 'phonepe://pay?' + upiQuery;
+        btnGPay.href = 'tez://upi/pay?' + upiQuery;
+        btnPaytm.href = 'paytmmp://pay?' + upiQuery;
+
+        MiniQR.drawToCanvas(qrCanvas, standardUpiUrl, 204);
+      }
+
+      function syncMerchantInputs() {
+        cfgMerchantName.value = config.merchantName;
+        cfgUpiId.value = config.upiId;
+        cfgAmount.value = config.amount;
+        cfgOrderNote.value = config.orderNote;
+        cfgWhatsApp.value = config.whatsapp;
+        cfgBaseUrl.value = config.baseUrl;
+        updateGeneratedLink();
+      }
+
+      function updateGeneratedLink() {
+        const base = (cfgBaseUrl.value || 'https://sevsoul.github.io/upi-pay/').trim().split('?')[0];
+        const params = new URLSearchParams({
+          pa: (cfgUpiId.value || '').trim(),
+          pn: (cfgMerchantName.value || '').trim(),
+          am: (cfgAmount.value || '').trim(),
+          tn: (cfgOrderNote.value || '').trim(),
+          wa: (cfgWhatsApp.value || '').replace(/\D/g, '')
+        });
+        generatedLinkOutput.value = base + '?' + params.toString();
+      }
+
+      function handleConfigChange() {
+        config.merchantName = cfgMerchantName.value.trim() || 'SEVSOUL';
+        config.upiId = cfgUpiId.value.trim() || 'Q26675332@ybl';
+        config.amount = cfgAmount.value.trim() || '1';
+        config.orderNote = cfgOrderNote.value.trim() || 'Order Payment';
+        config.whatsapp = cfgWhatsApp.value.replace(/\D/g, '');
+        config.baseUrl = cfgBaseUrl.value.trim() || 'https://sevsoul.github.io/upi-pay/';
+        saveConfig();
+        updateGeneratedLink();
+        renderCheckout();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderOrders() {
+        statTotal.textContent = String(orders.length);
+        const pendingCount = orders.filter(function (o) { return o.status === 'Pending'; }).length;
+        statPending.textContent = String(pendingCount);
+        const verifiedSum = orders
+          .filter(function (o) { return o.status === 'Verified'; })
+          .reduce(function (sum, o) { return sum + (parseFloat(o.amount) || 0); }, 0);
+        statVerifiedAmt.textContent = '₹' + verifiedSum.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
+        const visibleOrders = currentFilter === 'all'
+          ? orders
+          : orders.filter(function (o) { return o.status === currentFilter; });
+
+        if (visibleOrders.length === 0) {
+          ordersTableBody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">No payment submissions yet. Submit a 12-digit UTR in Customer Checkout to test.</td></tr>';
+          return;
+        }
+
+        ordersTableBody.innerHTML = visibleOrders.map(function (order) {
+          let badgeClass = 'bg-amber-100 text-amber-800';
+          if (order.status === 'Verified') badgeClass = 'bg-emerald-100 text-emerald-800';
+          if (order.status === 'Rejected') badgeClass = 'bg-rose-100 text-rose-800';
+
+          const safeName = escapeHtml(order.customerName);
+          const safeNote = escapeHtml(order.orderNote);
+          const safeUtr = escapeHtml(order.utr);
+          const amtText = '₹' + (parseFloat(order.amount) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+          return (
+            '<tr class="hover:bg-slate-50/80">' +
+              '<td class="py-3 px-3">' +
+                '<div class="font-semibold text-slate-900">' + safeName + '</div>' +
+                '<div class="text-[11px] text-slate-500">' + safeNote + ' • ' + escapeHtml(order.time) + '</div>' +
+              '</td>' +
+              '<td class="py-3 px-3 font-semibold text-slate-900 whitespace-nowrap">' + amtText + '</td>' +
+              '<td class="py-3 px-3 font-mono text-xs text-slate-700">' + safeUtr + '</td>' +
+              '<td class="py-3 px-3">' +
+                '<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ' + badgeClass + '">' + order.status + '</span>' +
+              '</td>' +
+              '<td class="py-3 px-3 text-right whitespace-nowrap space-x-1">' +
+                '<button type="button" data-action="verify" data-id="' + order.id + '" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition">Verify</button>' +
+                '<button type="button" data-action="reject" data-id="' + order.id + '" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-semibold transition">Reject</button>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      function switchTab(mode) {
+        if (mode === 'checkout') {
+          viewCheckout.classList.remove('hidden');
+          viewMerchant.classList.add('hidden');
+          tabCheckout.classList.add('tab-active');
+          tabCheckout.classList.remove('tab-inactive');
+          tabMerchant.classList.add('tab-inactive');
+          tabMerchant.classList.remove('tab-active');
+          renderCheckout();
+        } else {
+          viewMerchant.classList.remove('hidden');
+          viewCheckout.classList.add('hidden');
+          tabMerchant.classList.add('tab-active');
+          tabMerchant.classList.remove('tab-inactive');
+          tabCheckout.classList.add('tab-inactive');
+          tabCheckout.classList.remove('tab-active');
+          renderOrders();
+        }
+      }
+
+      // Event Listeners
+      tabCheckout.addEventListener('click', function () { switchTab('checkout'); });
+      tabMerchant.addEventListener('click', function () { switchTab('merchant'); });
+
+      [cfgMerchantName, cfgUpiId, cfgAmount, cfgOrderNote, cfgWhatsApp, cfgBaseUrl].forEach(function (el) {
+        el.addEventListener('input', handleConfigChange);
+      });
+
+      btnCopyUpi.addEventListener('click', function () {
+        copyText(config.upiId, 'UPI ID copied: ' + config.upiId);
+      });
+
+      btnCopyLink.addEventListener('click', function () {
+        copyText(generatedLinkOutput.value, 'Shareable payment link copied!');
+      });
+
+      btnPreviewCheckout.addEventListener('click', function () {
+        handleConfigChange();
+        switchTab('checkout');
+        showToast('Checkout updated with your settings');
+      });
+
+      btnDownloadQr.addEventListener('click', function () {
+        const dataUrl = qrCanvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = 'upi-qr-' + (config.orderNote || 'payment').replace(/[^a-zA-Z0-9_-]/g, '_') + '.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('QR code downloaded!');
+      });
+
+      utrNumberInput.addEventListener('input', function () {
+        utrNumberInput.value = utrNumberInput.value.replace(/\D/g, '').slice(0, 12);
+        utrError.classList.add('hidden');
+      });
+
+      utrForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const name = customerNameInput.value.trim();
+        const utr = utrNumberInput.value.trim();
+
+        if (!name) {
+          showToast('Please enter your name');
+          customerNameInput.focus();
+          return;
+        }
+        if (!/^\d{12}$/.test(utr)) {
+          utrError.classList.remove('hidden');
+          utrNumberInput.focus();
+          return;
+        }
+
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        const newOrder = {
+          id: 'id_' + Date.now(),
+          customerName: name,
+          orderNote: config.orderNote,
+          amount: config.amount,
+          utr: utr,
+          status: 'Pending',
+          time: timeStr
+        };
+
+        orders.unshift(newOrder);
+        saveOrders();
+        renderOrders();
+
+        utrSuccessText.textContent = 'UTR ' + utr + ' for ₹' + config.amount + ' (' + config.orderNote + ') is awaiting merchant approval.';
+        const waMsg = 'Hi ' + config.merchantName + ', I have paid ₹' + config.amount + ' for ' + config.orderNote + '.\nName: ' + name + '\nUTR: ' + utr;
+        const waNum = (config.whatsapp || '').replace(/\D/g, '');
+        btnWhatsAppProof.href = waNum
+          ? 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(waMsg)
+          : 'https://wa.me/?text=' + encodeURIComponent(waMsg);
+
+        utrSuccessBox.classList.remove('hidden');
+        utrForm.reset();
+        showToast('Payment proof submitted!');
+      });
+
+      ordersTableBody.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+        const target = orders.find(function (o) { return o.id === id; });
+        if (!target) return;
+
+        target.status = action === 'verify' ? 'Verified' : 'Rejected';
+        saveOrders();
+        renderOrders();
+        showToast('Order marked as ' + target.status);
+      });
+
+      filterStatus.addEventListener('change', function () {
+        currentFilter = filterStatus.value;
+        renderOrders();
+      });
+
+      btnExportCsv.addEventListener('click', function () {
+        if (orders.length === 0) {
+          showToast('No orders to export yet');
+          return;
+        }
+        const rows = [['Customer Name', 'Order Note', 'Amount (INR)', 'UTR Number', 'Status', 'Time']];
+        orders.forEach(function (o) {
+          rows.push([o.customerName, o.orderNote, o.amount, o.utr, o.status, o.time]);
+        });
+        const csv = rows.map(function (r) {
+          return r.map(function (cell) {
+            return '"' + String(cell || '').replace(/"/g, '""') + '"';
+          }).join(',');
+        }).join('\n');
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'upi-orders-log.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('CSV exported!');
+      });
+
+      btnToggleGuide.addEventListener('click', function () {
+        const isHidden = githubGuideList.classList.toggle('hidden');
+        btnToggleGuide.textContent = isHidden ? 'Show Steps' : 'Hide Steps';
+      });
+
+      // Initialize
+      loadStorage();
+      applyUrlParams();
+      syncMerchantInputs();
+      renderCheckout();
+      renderOrders();
+    })();
+  </script>
+</body>
+</html>
